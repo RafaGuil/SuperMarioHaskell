@@ -1,13 +1,14 @@
 -- Estado del mundo del juego y su paso de simulación.
 module Mundo
   ( Mundo(..)
+  , posInicial, camaraX
   , mundoInicial, actualizarMundo, manejarEvento
   ) where
 
 import qualified Data.Map as Map
 import Graphics.Gloss.Interface.IO.Game (Event(..), Key(..), KeyState(..), SpecialKey(..))
 
-import Jugador (Jugador, conVelocidad, moverJugador, perderVida, estadoSiguiente, velJugador)
+import Jugador (Jugador, posJugador, conVelocidad, moverJugador, perderVida, estadoSiguiente, velJugador)
 import Nivel (NivelData(..))
 import Objeto (Enemigo, Meta, Plataforma, animar, colisionaConAlguno)
 import qualified Pila as P
@@ -21,14 +22,20 @@ data Mundo = Mundo
   , plataformasM :: [Plataforma]
   , metasM       :: [Meta]
   , tiempoM      :: Float
-  , estadoM      :: EstadoJuego
+  , estadoM      :: EstadoJuego       -- jugando / pierdeVida / GameOver / NivelCompletado
   , esperaM      :: Maybe Float       -- instante en que se perdió la última vida
-  , nivelNum     :: Int
-  , nivelM       :: NivelData
-  , spritesM     :: Sprites
+  , nivelNum     :: Int               -- numero del nivel
+  , nivelM       :: NivelData         -- datos leidos del nivel del fichero
+  , spritesM     :: Sprites           -- las imagenes cargadas
   , historialM   :: P.Pila Vector2    -- posiciones anteriores (para deshacer)
   , registradaM  :: Bool              -- ¿ya se anotó la puntuación final?
   } deriving (Eq, Show)
+
+posInicial :: Vector2
+posInicial = (90,200)
+
+camaraX :: Mundo -> Float
+camaraX m = fst (posJugador (jugadorM m))
 
 -- Mundo de partida para un nivel dado.
 mundoInicial :: NivelData -> Mundo
