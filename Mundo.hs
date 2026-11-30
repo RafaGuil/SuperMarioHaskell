@@ -10,17 +10,17 @@ module Mundo
 import qualified Data.Map as Map
 import Graphics.Gloss.Interface.IO.Game (Event(..), Key(..), KeyState(..), SpecialKey(..))
 
-import Jugador (Jugador, posJugador, conVelocidad, moverJugador, perderVida, estadoSiguiente, velJugador)
+import Jugador (Jugador, posJugador, vidas)
 import Nivel (NivelData(..))
-import Objeto (Enemigo, Meta, Plataforma, animar, colisionaConAlguno)
+import Objeto (Enemigo, Meta, Plataforma, animar)
 import qualified Pila as P
 import Sprites (Sprites)
 import Tipos (EstadoJuego(..), Vector2)
 
-import Provisional (reaparecer)
-import Provisional (reaparecer, crearJugador, gridAPlataformas, metasDesdeMatriz, enemigosDesdeMatriz)
+
 import Provisional (reaparecer, crearJugador, gridAPlataformas, metasDesdeMatriz, enemigosDesdeMatriz,
-                    correr, pararX, saltar, agachar, levantar)
+                    correr, pararX, saltar, agachar, levantar,
+                    aplicarGravedad, moverYResolver, resolverColisionEnemigos, resolverCaida, tocaMeta)
 
 -- Todo lo que existe en el mundo en un instante.
 data Mundo = Mundo
@@ -98,15 +98,44 @@ cambiarJugador :: (Jugador -> Jugador) -> Mundo -> Mundo
 cambiarJugador f m = m { jugadorM = f (jugadorM m) }
 
 
--- Avanza dt segundos: mueve jugador y enemigos, detecta daño y meta, y actualiza el estado.
+-- Avanza dt segundos: siempre suma el tiempo y, según el estado, juega o espera.
 actualizarMundo :: Float -> Mundo -> Mundo
-actualizarMundo dt m
-  | estadoM m /= Jugando = m
-  | otherwise = m { jugadorM = jugador', enemigosM = enemigos', estadoM = estadoSiguiente jugador' dano toca }
+actualizarMundo dt m = m' { tiempoM = tiempoM m + dt } -- m' es el mundo despues de aplicar el paso de su estado
   where
-    movido     = moverJugador dt (jugadorM m)
-    enemigos'  = Map.map (animar dt) (enemigosM m)
-    dano       = colisionaConAlguno movido (Map.elems enemigos')
-    toca       = colisionaConAlguno movido (metasM m)
-    jugador'   = if dano then perderVida movido else movido
+    m' = case estadoM m of
+           Jugando    -> pasoJugando dt m
+           PierdeVida -> pasoPierdeVida m
+           _          -> m                 -- GameOver y NivelCompletado: nada
+
+
+-- Espera 3 segundos tras perder una vida y luego hace reaparecer al jugador.
+pasoPierdeVida :: Mundo -> Mundo
+pasoPierdeVida m = case esperaM m of
+  Just t0 
+    | tiempoM m - t0 >= 3 -> m { jugadorM = reaparecer posInicial (jugadorM m), estadoM  = Jugando, esperaM  = Nothing }
+  _                             -> m
+
+-- Un paso de juego: gravedad, movimiento, enemigos, choques, caída y estado nuevo.
+pasoJugando :: Float -> Mundo -> Mundo
+pasoJugando dt m = m { jugadorM = j4, enemigosM = es2, estadoM = estado, esperaM = espera }
+  where
+    t             = tiempoM m
+    j1            = aplicarGravedad dt (jugadorM m)
+    j2            = moverYResolver dt j1 (plataformasM m)
+    es1           = Map.map (animar dt) (enemigosM m)
+    (j3, es2, dañoEnemigo) = resolverColisionEnemigos t j2 es1
+    (j4, cayo)
+      | dañoEnemigo = (j3, False)
+      | otherwise   = resolverCaida j3
+    perdioVida    = dañoEnemigo || cayo
+    estado
+      | vidas j4 <= 0           = GameOver
+      | perdioVida              = PierdeVida
+      | tocaMeta j4 (metasM m)  = NivelCompletado
+      | otherwise               = Jugando
+    espera
+      | estado == PierdeVida = Just t
+      | otherwise            = esperaM m
+
+
 
