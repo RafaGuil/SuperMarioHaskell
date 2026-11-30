@@ -16,6 +16,7 @@ import Sprites (Sprites)
 import Tipos (EstadoJuego(..), Vector2)
 
 import Provisional (reaparecer)
+import Provisional (reaparecer, crearJugador, gridAPlataformas, metasDesdeMatriz, enemigosDesdeMatriz)
 
 -- Todo lo que existe en el mundo en un instante.
 data Mundo = Mundo
@@ -48,6 +49,27 @@ deshacer :: Mundo -> Mundo
 deshacer m
   | P.esVacia (historialM m) = m
   | otherwise = m { jugadorM = reaparecer (P.cima (historialM m)) (jugadorM m), historialM = P.desapila (historialM m) }
+
+
+-- Mundo inicial de un nivel: jugador en posInicial y objetos sacados de la matriz.
+construirMundo :: Int -> NivelData -> Int -> Int -> Sprites -> Mundo
+construirMundo n nd v p ss = Mundo
+  { jugadorM     = crearJugador posInicial v p
+  , enemigosM    = enemigosDesdeMatriz (enemigosData nd) m
+  , plataformasM = gridAPlataformas m
+  , metasM       = metasDesdeMatriz (metaOffset nd) m
+  , tiempoM      = 0
+  , estadoM      = Jugando
+  , esperaM      = Nothing
+  , nivelNum     = n
+  , nivelM       = nd
+  , spritesM     = ss
+  , historialM   = P.vacia
+  , registradaM  = False
+  }
+  where
+    m = matrizNivel nd      -- la matriz, para no repetirla
+
 
 -- Mundo de partida para un nivel dado.
 mundoInicial :: NivelData -> Mundo
