@@ -2,7 +2,9 @@
 module Mundo
   ( Mundo(..)
   , posInicial, camaraX
-  , mundoInicial, actualizarMundo, manejarEvento
+  , construirMundo, actualizarMundo
+  , guardarHistorial, deshacer
+  , manejarEvento
   ) where
 
 import qualified Data.Map as Map
@@ -17,6 +19,8 @@ import Tipos (EstadoJuego(..), Vector2)
 
 import Provisional (reaparecer)
 import Provisional (reaparecer, crearJugador, gridAPlataformas, metasDesdeMatriz, enemigosDesdeMatriz)
+import Provisional (reaparecer, crearJugador, gridAPlataformas, metasDesdeMatriz, enemigosDesdeMatriz,
+                    correr, pararX, saltar, agachar, levantar)
 
 -- Todo lo que existe en el mundo en un instante.
 data Mundo = Mundo
@@ -71,9 +75,28 @@ construirMundo n nd v p ss = Mundo
     m = matrizNivel nd      -- la matriz, para no repetirla
 
 
--- Mundo de partida para un nivel dado.
-mundoInicial :: NivelData -> Mundo
-mundoInicial = undefined
+-- Reacciona al teclado, solo mientras se está jugando.
+manejarEvento :: Event -> Mundo -> Mundo
+manejarEvento ev m
+  | estadoM m /= Jugando = m
+  | otherwise            = teclas ev m
+
+-- Qué hace cada tecla.
+teclas :: Event -> Mundo -> Mundo
+teclas (EventKey (SpecialKey KeyRight) Down _ _) m = cambiarJugador (correr 100) (guardarHistorial m)
+teclas (EventKey (SpecialKey KeyLeft)  Down _ _) m = cambiarJugador (correr (-100)) (guardarHistorial m)
+teclas (EventKey (SpecialKey KeyRight) Up   _ _) m = cambiarJugador pararX m
+teclas (EventKey (SpecialKey KeyLeft)  Up   _ _) m = cambiarJugador pararX m
+teclas (EventKey (SpecialKey KeyUp)    Down _ _) m = cambiarJugador (saltar  (plataformasM m)) m
+teclas (EventKey (SpecialKey KeyDown)  Down _ _) m = cambiarJugador (agachar (plataformasM m)) m
+teclas (EventKey (SpecialKey KeyDown)  Up   _ _) m = cambiarJugador levantar m
+teclas (EventKey (Char 'u')            Down _ _) m = deshacer m
+teclas _ m = m
+
+-- Aplica una función al jugador del mundo.
+cambiarJugador :: (Jugador -> Jugador) -> Mundo -> Mundo
+cambiarJugador f m = m { jugadorM = f (jugadorM m) }
+
 
 -- Avanza dt segundos: mueve jugador y enemigos, detecta daño y meta, y actualiza el estado.
 actualizarMundo :: Float -> Mundo -> Mundo
@@ -87,20 +110,3 @@ actualizarMundo dt m
     toca       = colisionaConAlguno movido (metasM m)
     jugador'   = if dano then perderVida movido else movido
 
--- Aplica una función a la velocidad del jugador.
-modificarVelocidad :: (Vector2 -> Vector2) -> Mundo -> Mundo
-modificarVelocidad f m = m { jugadorM = conVelocidad (f (velJugador j)) j }
-  where j = jugadorM m
-
--- Reacciona al teclado: flechas fijan/anulan la velocidad, 'r' reinicia el nivel.
-manejarEvento :: Event -> Mundo -> Mundo
-manejarEvento (EventKey (SpecialKey KeyLeft)  Down _ _) = modificarVelocidad (\(_, vy) -> (-100, vy))
-manejarEvento (EventKey (SpecialKey KeyRight) Down _ _) = modificarVelocidad (\(_, vy) -> (100, vy))
-manejarEvento (EventKey (SpecialKey KeyUp)    Down _ _) = modificarVelocidad (\(vx, _) -> (vx, 100))
-manejarEvento (EventKey (SpecialKey KeyDown)  Down _ _) = modificarVelocidad (\(vx, _) -> (vx, -100))
-manejarEvento (EventKey (SpecialKey KeyLeft)  Up   _ _) = modificarVelocidad (\(_, vy) -> (0, vy))
-manejarEvento (EventKey (SpecialKey KeyRight) Up   _ _) = modificarVelocidad (\(_, vy) -> (0, vy))
-manejarEvento (EventKey (SpecialKey KeyUp)    Up   _ _) = modificarVelocidad (\(vx, _) -> (vx, 0))
-manejarEvento (EventKey (SpecialKey KeyDown)  Up   _ _) = modificarVelocidad (\(vx, _) -> (vx, 0))
-manejarEvento (EventKey (Char 'r') Down _ _)            = \m -> mundoInicial (nivelM m)
-manejarEvento _                                         = id
