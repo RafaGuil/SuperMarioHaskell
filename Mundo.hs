@@ -37,6 +37,10 @@ posInicial = (90,200)
 camaraX :: Mundo -> Float
 camaraX m = fst (posJugador (jugadorM m))
 
+-- Apila la posición actual del jugador en el historial.
+guardarHistorial :: Mundo -> Mundo
+guardarHistorial m = m { historialM = P.apila (posJugador (jugadorM m)) (historialM m) }
+
 -- Mundo de partida para un nivel dado.
 mundoInicial :: NivelData -> Mundo
 mundoInicial = undefined
