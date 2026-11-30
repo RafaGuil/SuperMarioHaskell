@@ -15,6 +15,8 @@ import qualified Pila as P
 import Sprites (Sprites)
 import Tipos (EstadoJuego(..), Vector2)
 
+import Provisional (reaparecer)
+
 -- Todo lo que existe en el mundo en un instante.
 data Mundo = Mundo
   { jugadorM     :: Jugador
@@ -40,6 +42,12 @@ camaraX m = fst (posJugador (jugadorM m))
 -- Apila la posición actual del jugador en el historial.
 guardarHistorial :: Mundo -> Mundo
 guardarHistorial m = m { historialM = P.apila (posJugador (jugadorM m)) (historialM m) }
+
+-- Vuelve el jugador (en reposo) a la última posición guardada y la quita del historial.
+deshacer :: Mundo -> Mundo
+deshacer m
+  | P.esVacia (historialM m) = m
+  | otherwise = m { jugadorM = reaparecer (P.cima (historialM m)) (jugadorM m), historialM = P.desapila (historialM m) }
 
 -- Mundo de partida para un nivel dado.
 mundoInicial :: NivelData -> Mundo
