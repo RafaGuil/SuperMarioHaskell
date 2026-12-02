@@ -1,7 +1,7 @@
 -- Carga de fases y paso de cada fotograma con entrada/salida.
 module Juego
   ( cargarFase
-  --, actualizarFrameIO
+  , actualizarFrameIO
   ) where
 
 import Jugador (vidas, puntuacion)
