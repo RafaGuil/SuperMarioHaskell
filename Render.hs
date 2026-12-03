@@ -75,7 +75,7 @@ dibujarJugador m
 
 -- Texto fijo arriba a la izquierda con el nivel, las vidas y los puntos.
 dibujarHUD :: Mundo -> Picture
-dibujarHUD m = translate (-380) 270 (scale 0.15 0.15 (color black (text txt)))
+dibujarHUD m = translate (-380) 270 (textoBlanco 0.15 txt)
   where
     j   = jugadorM m
     txt = "Nivel: " ++ show (nivelNum m) ++ "   Vidas: " ++ show (vidas j) ++ "   Puntos: " ++ show (puntuacion j)
@@ -84,9 +84,21 @@ dibujarHUD m = translate (-380) 270 (scale 0.15 0.15 (color black (text txt)))
 mensaje :: EstadoJuego -> [Picture]
 mensaje Jugando         = []
 mensaje PierdeVida      = [textoCentro "HAS PERDIDO UNA VIDA"]
-mensaje GameOver        = [textoCentro "GAME OVER"]
-mensaje NivelCompletado = [textoCentro "NIVEL COMPLETADO"]
+mensaje GameOver        = [textoCentro "GAME OVER", avisoSalir]
+mensaje NivelCompletado = [textoCentro "NIVEL COMPLETADO", avisoSalir]
 
--- Texto grande en el centro de la pantalla.
+-- Texto grande centrado en la pantalla.
 textoCentro :: String -> Picture
-textoCentro s = translate (-300) 0 (scale 0.3 0.3 (color black (text s)))
+textoCentro s = translate (- fromIntegral (length s) * 13) 0 (textoBlanco 0.3 s)
+
+-- Aviso de cómo salir cuando la partida ha terminado.
+avisoSalir :: Picture
+avisoSalir = translate (-150) (-60) (textoBlanco 0.15 "Cierra la ventana para salir")
+
+-- Texto blanco en negrita (se dibuja varias veces un poco desplazado) con sombra negra. (texto normal no se ve con las imagenes de fondo)
+textoBlanco :: Float -> String -> Picture
+textoBlanco esc s = Pictures ([capa black (dx + g, dy - g) | (dx, dy) <- trazo] ++ [capa white d | d <- trazo])
+  where
+    g     = esc * 10
+    trazo = [(0, 0), (g / 2, 0), (0, g / 2), (g / 2, g / 2)]
+    capa c (dx, dy) = translate dx dy (scale esc esc (color c (text s)))
