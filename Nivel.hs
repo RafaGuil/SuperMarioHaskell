@@ -7,6 +7,7 @@ module Nivel
     , splitOn
     , buscarClave
       -- * Interpretación y validación (Subtarea 5)
+    , parsearEnemigo
     , parsearFichero
     , validarNivel
     , parsearNivelCompleto
@@ -169,9 +170,35 @@ todasLasPosiciones g@(fila:_) = (,) <$> [0 .. length g - 1] <*> [0 .. length fil
 --------------------------------------------      Tarea 5      -----------------------------------------------------------
 --------------------------------------------------------------------------------------------------------------------------
 -- Subtarea 5
-parsearEnemigo       :: String -> Maybe DatosEnemigo
-parsearFichero       :: [String] -> Either ErrorNivel NivelData
-validarNivel         :: NivelData -> Either ErrorNivel NivelData
-gridAPlataformas     :: Matriz -> [Plataforma]
-metasDesdeMatriz     :: Vector2 -> Matriz -> [Meta]
-enemigosDesdeMatriz  :: Map.Map String DatosEnemigo -> Matriz -> Map.Map Int Enemigo
+-- Se pasa un string con los datos y devuelve los datos del enemigo
+parsearEnemigo :: String -> Maybe DatosEnemigo
+parsearEnemigo s = do
+  (id, tipo, periodoTxt, mortalTxt) <- cabecera c
+  (tamTxt, resto) <- separarTupla tuplas
+  (cajaTxt, patronTxt) <- separarTupla resto
+  periodo <- readMaybe periodoTxt
+  esMortal <- readMaybe mortalTxt
+  tam <- readMaybe tamTxt
+  caja <- readMaybe cajaTxt
+  patron <- readMaybe patronTxt
+  return (DatosEnemigo id tipo periodo esMortal tam caja patron)
+  where
+    (c, tuplas) = break (== '(') s -- Corta el string en el primer '(' de la cadena
+
+-- Las cuatro palabras de la cabecera del enemigo (Nothing si no son exactamente cuatro)
+cabecera :: String -> Maybe (String, String, String, String)
+cabecera s = case words s of
+  [a, b, c, d] -> Just (a, b, c, d)
+  _            -> Nothing
+
+-- Se separa la primera tupla (hasta el primer ')') del resto de la cadena
+separarTupla :: String -> Maybe (String, String)
+separarTupla s = case break (== ')') s of
+  (tupla, ')' : resto) -> Just (tupla ++ ")", resto)
+  _                    -> Nothing
+
+-- parsearFichero       :: [String] -> Either ErrorNivel NivelData
+-- validarNivel         :: NivelData -> Either ErrorNivel NivelData
+-- gridAPlataformas     :: Matriz -> [Plataforma]
+-- metasDesdeMatriz     :: Vector2 -> Matriz -> [Meta]
+-- enemigosDesdeMatriz  :: Map.Map String DatosEnemigo -> Matriz -> Map.Map Int Enemigo
