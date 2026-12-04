@@ -23,14 +23,14 @@ module Nivel
     ) where
 -- No se exportan las auxiliares separar, buscarOError, leerFondos ni celdasConPosicion.
 
-import Data.Array (elems)
+import Data.Array (assocs, elems)
 import Data.List (stripPrefix)
 import qualified Data.Map as Map
 import Text.Read (readMaybe)
 
-import Matriz (Matriz, gridAMatriz)
+import Matriz (Matriz, gridAMatriz, posicionesDe, posicionMundo)
 import Objeto (Enemigo(..), Meta(..), Plataforma(..))
-import Tipos (BoundingBox, Celda(..), Grid, Vector2, esMeta, parsearGrid)
+import Tipos (BoundingBox, Celda(..), Grid, Vector2, esMeta, esSolido, parsearGrid, anchoBaldosa, altoBaldosa)
 
 -- Errores posibles al interpretar un nivel (dado en el enunciado).
 data ErrorNivel
@@ -123,19 +123,10 @@ celdasConPosicion :: Grid -> [(Vector2, Celda)]
 celdasConPosicion g =
   [ (posicionCelda (length g) i j, c) | (i, fila) <- zip [0 ..] g, (j, c) <- zip [0 ..] fila ]
 
--- Una plataforma de tamCelda x tamCelda por cada celda sólida del mapa.
-gridAPlataformas :: Grid -> [Plataforma]
-gridAPlataformas g = [ Plataforma (x, y, tamCelda, tamCelda) | ((x, y), Solido) <- celdasConPosicion g ]
 
 -- Una meta en la esquina de cada celda META del mapa.
 metasDesdeGrid :: Grid -> [Meta]
 metasDesdeGrid g = [ Meta esquina | (esquina, META) <- celdasConPosicion g ]
-
--- Un Enemigo por cada celda InicioEnemigo id cuyo id esté en datos, numerados desde 0 en el orden del mapa.
--- Su centro está en (x + anchoBaldosa / 2, y + alto / 2) (alto = alto de su sprite); su velocidad inicial es la
--- primera del patrón (o (0,0) si es vacío); contador e indicePatron a 0; tiempoMuerte a Nothing; el resto, de sus datos.
-enemigosDesdeMatriz :: Map.Map String DatosEnemigo -> Matriz -> Map.Map Int Enemigo
-enemigosDesdeMatriz = undefined
 
 --------------------------------------------------------------------------------------------------------------------------
 -- Bonus
@@ -236,6 +227,39 @@ validarNivel nivel
     desconocidos = [ ident | InicioEnemigo ident <- celdas, Map.notMember ident (enemigosData nivel) ]
 
 
--- gridAPlataformas     :: Matriz -> [Plataforma]
--- metasDesdeMatriz     :: Vector2 -> Matriz -> [Meta]
--- enemigosDesdeMatriz  :: Map.Map String DatosEnemigo -> Matriz -> Map.Map Int Enemigo
+-- Se crea una plataforma (x, y, anchoBaldosa, altoBaldosa) por cada celda sólida de la matriz
+gridAPlataformas :: Matriz -> [Plataforma]
+gridAPlataformas m = [ Plataforma (x, y, anchoBaldosa, altoBaldosa) | (x, y) <- map (posicionMundo m) (posicionesDe esSolido m) ]
+
+-- Se crea una meta por cada celda META de la matriz, desplazada según el offset de la meta
+metasDesdeMatriz :: Vector2 -> Matriz -> [Meta]
+metasDesdeMatriz (xo, yo) m = [ Meta (x + anchoBaldosa / 2 + xo, y + yo) | (x, y) <- map (posicionMundo m) (posicionesDe esMeta m) ]
+
+
+-- Se crea un enemigo por cada celda de inicio de un enemigo declarado, numerados desde 0 en el orden del mapa
+enemigosDesdeMatriz :: Map.Map String DatosEnemigo -> Matriz -> Map.Map Int Enemigo
+enemigosDesdeMatriz datos m = Map.fromList (zip [0 ..] enemigos)
+  where
+    enemigos = [ crearEnemigo (posicionMundo m p) (datos Map.! ident)
+               | (p, InicioEnemigo ident) <- assocs m, Map.member ident datos ]
+
+-- Se crea el enemigo a partir de sus datos y de la esquina (x, y) de su celda
+crearEnemigo :: Vector2 -> DatosEnemigo -> Enemigo
+crearEnemigo (x, y) d = Enemigo
+  { idEnemigo    = idDatos d
+  , posEnemigo   = (x + anchoBaldosa / 2, y + alto / 2)
+  , velEnemigo   = velInicial
+  , dimEnemigo   = tamEnemigo d
+  , hitOffset    = offsetCaja d
+  , patronMov    = patronDatos d
+  , periodoMov   = periodoDatos d
+  , contador     = 0
+  , indicePatron = 0
+  , tiempoMuerte = Nothing
+  , puedeMorir   = mortal d
+  }
+  where
+    (_, alto)  = tamEnemigo d
+    velInicial = case patronDatos d of
+      []      -> (0, 0)
+      (v : _) -> v
