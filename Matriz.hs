@@ -5,12 +5,12 @@ module Matriz
   , matrizAGrid
   , dimensiones
   , celdaEn
---   , vecinos
---   , posicionesDe
---   , conteoPorFila
---   , distancias
---   , metaAlcanzable
---   , posicionMundo
+  , vecinos
+  , posicionesDe
+  , conteoPorFila
+  , distancias
+  , metaAlcanzable
+  , posicionMundo
   ) where
 
 import Data.Array
@@ -61,3 +61,25 @@ posicionesDe prop m = [ p | (p, c) <- assocs m, prop c ] -- Si cumple prop c, se
 conteoPorFila :: Matriz -> Array Int Int
 conteoPorFila m = accumArray (+) 0 (f0, f1) [ (i, 1) | ((i, _), c) <- assocs m, esSolido c ] -- Se devuelve una lista de tuplas con (Fila, num solidos)
   where ((f0, _), (f1, _)) = bounds m
+
+distancias :: Matriz -> Pos -> M.Map Pos Int
+distancias m origen
+  | (not (inRange (bounds m) origen)) || esSolido (m ! origen) = M.empty -- Si el origen esta fuera o es solido, se devuelve vacio
+  | otherwise = bfs (C.inserta origen C.vacia) (M.singleton origen 0) -- Llamamos a bfs con el origen en la cola y el diccionario donde acumularemos
+    where                                       -- M.singleton nos da aqui: [((origen),0)]
+      -- Visita la primera casilla de la cola y apunta sus vecinos no visitados
+      bfs :: C.Cola Pos -> M.Map Pos Int -> M.Map Pos Int
+      bfs cola ac
+        | C.esVacia cola = ac         -- Caso base: Si la cola está vacia, devolvemos el ac
+        | otherwise = bfs cola' ac'   -- Recursivo: Calculamos la nueva cola y el nuevo ac
+          where
+            p      = C.primero cola -- El primero de la cola
+            d      = M.findWithDefault 0 p ac -- Distancia de la casilla p (La primera de la cola)
+            nuevos = [ v | v <- vecinos m p, M.notMember v ac ] -- Se calculan los vecinos que no estan en el ac
+            cola'  = foldl (flip C.inserta) (C.resto cola) nuevos -- Se quita p de la cola y se añaden los nuevos al final
+            ac'  = M.union ac (M.fromList [ (v, d + 1) | v <- nuevos ]) -- Se añaden los nuevos al ac con distancia d+1
+
+-- Se mete en una lista todas las posiciones p alcanzables de la matriz m y se ve si alguna es la meta
+metaAlcanzable :: Matriz -> Pos -> Bool
+metaAlcanzable m origen = any esMeta [m ! p | p <- M.keys (distancias m origen)] 
+
