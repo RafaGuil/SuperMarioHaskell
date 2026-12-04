@@ -83,3 +83,8 @@ distancias m origen
 metaAlcanzable :: Matriz -> Pos -> Bool
 metaAlcanzable m origen = any esMeta [m ! p | p <- M.keys (distancias m origen)] 
 
+-- Convierte una posicion del mapa en coordenadas
+posicionMundo :: Matriz -> Pos -> Vector2
+posicionMundo m (i,j) = (fromIntegral j * anchoBaldosa, fromIntegral (filas - 1 - i) * altoBaldosa + yBaseNivel) -- Tal y como viene en el enunciado
+  where
+    (filas, columnas) = dimensiones m
