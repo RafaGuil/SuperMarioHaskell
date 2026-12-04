@@ -163,3 +163,15 @@ parsearNiveles ficheros = traverse parsearNivelCompleto ficheros -- traverse y m
 todasLasPosiciones :: Grid -> [(Int, Int)]
 todasLasPosiciones []         = []
 todasLasPosiciones g@(fila:_) = (,) <$> [0 .. length g - 1] <*> [0 .. length fila - 1]  -- fila <*> columna
+
+
+--------------------------------------------------------------------------------------------------------------------------
+--------------------------------------------      Tarea 5      -----------------------------------------------------------
+--------------------------------------------------------------------------------------------------------------------------
+-- Subtarea 5
+parsearEnemigo       :: String -> Maybe DatosEnemigo
+parsearFichero       :: [String] -> Either ErrorNivel NivelData
+validarNivel         :: NivelData -> Either ErrorNivel NivelData
+gridAPlataformas     :: Matriz -> [Plataforma]
+metasDesdeMatriz     :: Vector2 -> Matriz -> [Meta]
+enemigosDesdeMatriz  :: Map.Map String DatosEnemigo -> Matriz -> Map.Map Int Enemigo
