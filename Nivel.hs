@@ -28,9 +28,9 @@ import Data.List (stripPrefix)
 import qualified Data.Map as Map
 import Text.Read (readMaybe)
 
-import Matriz (Matriz)
+import Matriz (Matriz, gridAMatriz)
 import Objeto (Enemigo(..), Meta(..), Plataforma(..))
-import Tipos (BoundingBox, Celda(..), Grid, Vector2, esMeta)
+import Tipos (BoundingBox, Celda(..), Grid, Vector2, esMeta, parsearGrid)
 
 -- Errores posibles al interpretar un nivel (dado en el enunciado).
 data ErrorNivel
@@ -80,16 +80,6 @@ buscarClave clave (x:xs) = case stripPrefix clave x of
 
 --------------------------------------------------------------------------------------------------------------------------
 -- Subtarea 5
-
--- Comprueba que el nivel tiene exactamente una meta; si no, devuelve el error correspondiente.
-validarNivel :: NivelData -> Either ErrorNivel NivelData
-validarNivel nivel
-    | nMetas == 0 = Left NivelSinMeta
-    | nMetas > 1 = Left (NivelConVariasMetas nMetas)
-    | otherwise = Right nivel
-    where
-        nMetas = length (filter esMeta (elems (matrizNivel nivel)))
-
 -- 1. Separar la cabecera del mapa por la linea "---" o da error
 separar :: [String] -> Either ErrorNivel ([String], [String])
 separar lineas = case break (== "---") lineas of
@@ -112,12 +102,6 @@ leerFondos :: String -> Either ErrorNivel [Int]
 leerFondos texto = case mapM readMaybe (splitOn ',' texto) of
     Just ns -> Right ns
     Nothing -> Left (FormatoInvalido "FONDOS contiene valores no numericos")
-
--- Como en la Tarea 3, pero ahora lee también META OFFSET: x,y, TIPOS DE ENEMIGO: t1, t2 y todas las líneas ENEMIGO k:.
--- Errores (FormatoInvalido): falta una clave obligatoria, FONDOS o META OFFSET no válidos, o un ENEMIGO k mal formado
--- (mensaje "ENEMIGO k mal formado").
-parsearFichero :: [String] -> Either ErrorNivel NivelData
-parsearFichero = undefined
 
 -- Interpreta un fichero de nivel y comprueba que tiene exactamente una meta
 parsearNivelCompleto :: [String] -> Either ErrorNivel NivelData
@@ -197,8 +181,61 @@ separarTupla s = case break (== ')') s of
   (tupla, ')' : resto) -> Just (tupla ++ ")", resto)
   _                    -> Nothing
 
--- parsearFichero       :: [String] -> Either ErrorNivel NivelData
--- validarNivel         :: NivelData -> Either ErrorNivel NivelData
+
+-- Se interpretan las líneas de un fichero de nivel (cabecera completa y mapa) o se devuelve el primer error
+parsearFichero :: [String] -> Either ErrorNivel NivelData
+parsearFichero lineas = do
+  (lineasCabecera, mapa) <- separar lineas
+  nombre      <- buscarOError "NOMBRE: " lineasCabecera
+  textoFondos <- buscarOError "FONDOS: " lineasCabecera
+  numeros     <- leerFondos textoFondos
+  textoOffset <- buscarOError "META OFFSET: " lineasCabecera
+  offset      <- leerOffset textoOffset
+  textoTipos  <- buscarOError "TIPOS DE ENEMIGO:" lineasCabecera
+  enemigos    <- leerEnemigos 1 lineasCabecera
+  return (NivelData nombre numeros (gridAMatriz (parsearGrid (quitarBlancas mapa))) offset
+                    (Map.fromList [ (idDatos e, e) | e <- enemigos ]) (leerTipos textoTipos))
+
+-- Se lee "x, y" como un vector; si no son dos números, se da el error de META OFFSET
+leerOffset :: String -> Either ErrorNivel Vector2
+leerOffset texto = case mapM readMaybe (splitOn ',' texto) of
+  Just [x, y] -> Right (x, y)
+  _           -> Left (FormatoInvalido "META OFFSET no valido")
+
+-- Los tipos de enemigo separados por comas, sin espacios
+leerTipos :: String -> [String]
+leerTipos texto = [ t | parte <- splitOn ',' texto, t <- words parte ]
+
+-- Se leen ENEMIGO k, ENEMIGO k+1... hasta que falte uno; se da error si alguno está mal formado
+leerEnemigos :: Int -> [String] -> Either ErrorNivel [DatosEnemigo]
+leerEnemigos k lineasCabecera = case buscarClave ("ENEMIGO " ++ show k ++ ": ") lineasCabecera of
+  Nothing    -> Right []
+  Just texto -> case parsearEnemigo texto of
+    Nothing -> Left (FormatoInvalido ("ENEMIGO " ++ show k ++ " mal formado"))
+    Just e  -> do
+      resto <- leerEnemigos (k + 1) lineasCabecera
+      return (e : resto)
+
+-- Se quitan las líneas en blanco del final del mapa
+quitarBlancas :: [String] -> [String]
+quitarBlancas mapa = reverse (dropWhile esBlanca (reverse mapa))
+  where esBlanca linea = null (words linea)
+
+
+-- Se comprueba que hay exactamente una meta y que todos los enemigos del mapa están declarados
+validarNivel :: NivelData -> Either ErrorNivel NivelData
+validarNivel nivel
+  | nMetas == 0 = Left NivelSinMeta
+  | nMetas > 1  = Left (NivelConVariasMetas nMetas)
+  | otherwise   = case desconocidos of
+      (ident : _) -> Left (EnemigoDesconocido ident)
+      []          -> Right nivel
+  where
+    celdas       = elems (matrizNivel nivel)
+    nMetas       = length (filter esMeta celdas)
+    desconocidos = [ ident | InicioEnemigo ident <- celdas, Map.notMember ident (enemigosData nivel) ]
+
+
 -- gridAPlataformas     :: Matriz -> [Plataforma]
 -- metasDesdeMatriz     :: Vector2 -> Matriz -> [Meta]
 -- enemigosDesdeMatriz  :: Map.Map String DatosEnemigo -> Matriz -> Map.Map Int Enemigo
