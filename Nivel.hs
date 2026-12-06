@@ -16,6 +16,7 @@ module Nivel
     , posicionCelda
     , gridAPlataformas
     , metasDesdeGrid
+    , metasDesdeMatriz
     , enemigosDesdeMatriz
       -- * Bonus
     , parsearNiveles
