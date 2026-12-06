@@ -17,10 +17,9 @@ import qualified Pila as P
 import Sprites (Sprites)
 import Tipos (EstadoJuego(..), Vector2)
 
-
-import Provisional (reaparecer, crearJugador, gridAPlataformas, metasDesdeMatriz, enemigosDesdeMatriz,
-                    correr, pararX, saltar, agachar, levantar,
-                    aplicarGravedad, moverYResolver, resolverColisionEnemigos, resolverCaida, tocaMeta)
+import Jugador (reaparecer, crearJugador, correr, pararX, saltar, agachar, levantar,
+                aplicarGravedad, moverYResolver, resolverColisionEnemigos, resolverCaida, tocaMeta)
+import Nivel (gridAPlataformas, metasDesdeMatriz, enemigosDesdeMatriz)
 
 -- Todo lo que existe en el mundo en un instante.
 data Mundo = Mundo

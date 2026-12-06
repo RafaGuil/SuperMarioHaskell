@@ -8,8 +8,9 @@ import Jugador (vidas, puntuacion)
 import Mundo (Mundo(..), construirMundo, actualizarMundo)
 import Nivel (ErrorNivel(..))
 import Partida (Partida(..), Entrada(..))
-import Provisional (rutaNivel, cargarNivel, cargarSprites, guardarPartida, ficheroPartida,
-                    registrarPuntuacion, ficheroLeaderboard)
+import Ficheros (rutaNivel, cargarNivel, guardarPartida, ficheroPartida, registrarPuntuacion, ficheroLeaderboard)
+import Sprites (cargarSprites)
+
 import Tipos (EstadoJuego(..))
 
 

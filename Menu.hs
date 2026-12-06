@@ -9,7 +9,7 @@ import Text.Read (readMaybe)
 import Juego (cargarFase, actualizarFrameIO)
 import Mundo (Mundo, manejarEvento)
 import Partida (Partida(..), Entrada(..))
-import Provisional (rutaNivel, ficheroPartida, ficheroLeaderboard, cargarPartida, leerLeaderboard, resumenNivel)
+import Ficheros (rutaNivel, ficheroPartida, ficheroLeaderboard, cargarPartida, leerLeaderboard, resumenNivel)
 import Render (dibujarMundo)
 
 -- Ventana de 800x600 en la que se juega.
