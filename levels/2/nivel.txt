@@ -1,0 +1,11 @@
+NOMBRE: 2
+FONDOS: 0, 1, 0
+META OFFSET: -20, 40
+TIPOS DE ENEMIGO: mosquito, tranvibus
+ENEMIGO 1: 2 mosquito 45 False (80, 60) (0.1,0.1,0.8,0.8) []
+ENEMIGO 2: 3 tranvibus 200 True (220, 50) (0,0,1,0.9) [(-60, 0), (60, 0)]
+---
+....................
+....................
+.....2.........3..M.
+####################
