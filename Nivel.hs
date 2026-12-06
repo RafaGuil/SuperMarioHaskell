@@ -149,7 +149,7 @@ todasLasPosiciones g@(fila:_) = (,) <$> [0 .. length g - 1] <*> [0 .. length fil
 -- Se pasa un string con los datos y devuelve los datos del enemigo
 parsearEnemigo :: String -> Maybe DatosEnemigo
 parsearEnemigo s = do
-  (id, tipo, periodoTxt, mortalTxt) <- cabecera c
+  (ident, tipo, periodoTxt, mortalTxt) <- parseaCabecera c
   (tamTxt, resto) <- separarTupla tuplas
   (cajaTxt, patronTxt) <- separarTupla resto
   periodo <- readMaybe periodoTxt
@@ -157,13 +157,13 @@ parsearEnemigo s = do
   tam <- readMaybe tamTxt
   caja <- readMaybe cajaTxt
   patron <- readMaybe patronTxt
-  return (DatosEnemigo id tipo periodo esMortal tam caja patron)
+  return (DatosEnemigo ident tipo periodo esMortal tam caja patron)
   where
     (c, tuplas) = break (== '(') s -- Corta el string en el primer '(' de la cadena
 
 -- Las cuatro palabras de la cabecera del enemigo (Nothing si no son exactamente cuatro)
-cabecera :: String -> Maybe (String, String, String, String)
-cabecera s = case words s of
+parseaCabecera :: String -> Maybe (String, String, String, String)
+parseaCabecera s = case words s of
   [a, b, c, d] -> Just (a, b, c, d)
   _            -> Nothing
 
