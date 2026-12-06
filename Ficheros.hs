@@ -9,6 +9,7 @@ module Ficheros
     , cargarPartida
     , leerLeaderboard
     , registrarPuntuacion
+    , cargarNiveles
     ) where
 
 import Control.Exception (catch, IOException)
@@ -81,3 +82,7 @@ registrarPuntuacion ruta e = do
     let tabla = ranking 10 (mejorPorJugador (e : es))
     writeFile ruta (unlines (map serializarEntrada tabla))
     return tabla
+
+-- Bonus c: carga todos los niveles; devuelve la lista o el primer error en el orden de la lista.
+cargarNiveles :: [FilePath] -> IO (Either ErrorNivel [NivelData])
+cargarNiveles rutas = fmap sequence (mapM cargarNivel rutas)

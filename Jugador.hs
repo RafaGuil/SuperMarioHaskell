@@ -14,6 +14,7 @@ module Jugador
     , moverJugador
     , estadoSiguiente
     , elegirAccion
+    , dimensionesJugador
     ) where
 
 import Tipos (Vector2, EstadoJuego(..), Accion(..), sumaVectores, escalarVector)
@@ -66,6 +67,13 @@ estadoSiguiente j recibioDaño tocaMeta
     | recibioDaño = PierdeVida
     | tocaMeta = NivelCompletado
     | otherwise = Jugando
+
+-- Tamaño de la caja de colisión del jugador según su acción
+dimensionesJugador :: Accion -> Vector2
+dimensionesJugador SaltarSubiendo = (40.0, 90.0)
+dimensionesJugador SaltarCayendo  = (40.0, 90.0)
+dimensionesJugador Agachar        = (40.0, 90.0)
+dimensionesJugador _              = (60.0, 90.0) -- Caminar o Parado
 
 -- | Acción del jugador según su velocidad y si está agachado (en este orden de prioridad).
 elegirAccion :: Jugador -> Accion
