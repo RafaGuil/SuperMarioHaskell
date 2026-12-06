@@ -17,7 +17,7 @@ import Data.Array
 import qualified Data.Map as M
 
 import qualified Cola as C
-import Tipos (Celda(..), Grid, Vector2, esSolido, esMeta, anchoBaldosa, altoBaldosa, yBaseNivel, parsearGrid)
+import Tipos (Celda(..), Grid, Vector2, esSolido, esMeta, anchoBaldosa, altoBaldosa, yBaseNivel)
 
 type Pos    = (Int, Int)            -- (fila, columna); la esquina superior izquierda es (0,0)
 type Matriz = Array Pos Celda
@@ -87,4 +87,4 @@ metaAlcanzable m origen = any esMeta [m ! p | p <- M.keys (distancias m origen)]
 posicionMundo :: Matriz -> Pos -> Vector2
 posicionMundo m (i,j) = (fromIntegral j * anchoBaldosa, fromIntegral (filas - 1 - i) * altoBaldosa + yBaseNivel) -- Tal y como viene en el enunciado
   where
-    (filas, columnas) = dimensiones m
+    (filas, _) = dimensiones m
