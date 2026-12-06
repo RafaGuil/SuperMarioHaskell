@@ -87,7 +87,7 @@ instance Objeto Enemigo where
 
 -- Colisiones y Utilidades
 
-- Comprueba el solapamiento estricto de dos cajas
+-- Comprueba el solapamiento estricto de dos cajas
 solapan :: BoundingBox -> BoundingBox -> Bool
 solapan (x1, y1, w1, h1) (x2, y2, w2, h2) =
   x1 < x2 + w2 && x1 + w1 > x2 && y1 < y2 + h2 && y1 + h1 > y2
@@ -96,11 +96,11 @@ solapan (x1, y1, w1, h1) (x2, y2, w2, h2) =
 colisionaCon :: (Objeto a, Objeto b) => a -> b -> Bool
 colisionaCon a b = solapan (boundingBox a) (boundingBox b)
 
-- Comprueba si un objeto colisiona con alguno de una lista
+-- Comprueba si un objeto colisiona con alguno de una lista
 colisionaConAlguno :: (Objeto a, Objeto b) => a -> [b] -> Bool
 colisionaConAlguno obj = any (colisionaCon obj)
 
-- Lado de B por el que choca A (en empates: Abajo, Arriba, Izquierda, Derecha)
+-- Lado de B por el que choca A (en empates: Abajo, Arriba, Izquierda, Derecha)
 ladoColision :: BoundingBox -> BoundingBox -> LadoColision
 ladoColision (xA, yA, wA, hA) (xB, yB, wB, hB) =
   let penetracionAbajo     = (yA + hA) - yB
@@ -119,10 +119,10 @@ ladoColision (xA, yA, wA, hA) (xB, yB, wB, hB) =
       | d1 <= d2  = (d1, l1)
       | otherwise = (d2, l2)
 
-- Un enemigo está vivo si no puede morir o si no tiene tiempoMuerte
+-- Un enemigo está vivo si no puede morir o si no tiene tiempoMuerte
 vivo :: Enemigo -> Bool
 vivo e = not (puedeMorir e) || isNothing (tiempoMuerte e)
 
-- Filtra un Map conservando solo los enemigos vivos
+-- Filtra un Map conservando solo los enemigos vivos
 enemigosVivos :: Map.Map Int Enemigo -> Map.Map Int Enemigo
 enemigosVivos = Map.filter vivo
