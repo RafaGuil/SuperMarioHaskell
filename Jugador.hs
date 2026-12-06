@@ -31,7 +31,7 @@ module Jugador
   , resolverColisionEnemigos
   ) where
 
-import Tipos (Vector2, BoundingBox, EstadoJuego(..), Accion(..), sumaVectores, escalarVector)
+import Tipos (Vector2, EstadoJuego(..), Accion(..), sumaVectores, escalarVector)
 import Objeto
   ( Objeto(..)
   , Plataforma(..)
@@ -41,7 +41,6 @@ import Objeto
   , colisionaConAlguno
   , ladoColision
   , LadoColision(..)
-  , vivo
   , enemigosVivos
   )
 import qualified Data.Map as Map
@@ -104,10 +103,10 @@ dimensionesJugador _              = (60.0, 90.0) -- Caminar o Parado
 
 -- Estado del juego tras el frame
 estadoSiguiente :: Jugador -> Bool -> Bool -> EstadoJuego
-estadoSiguiente j recibioDaño tocaMeta
+estadoSiguiente j recibioDaño haTocadoMeta
   | vidas j <= 0 = GameOver
   | recibioDaño  = PierdeVida
-  | tocaMeta     = NivelCompletado
+  | haTocadoMeta = NivelCompletado
   | otherwise    = Jugando
 
 instance Objeto Jugador where
@@ -139,7 +138,7 @@ estaEnSuelo ps j = colisionaConAlguno franjaPies ps
 moverYResolver :: Float -> Jugador -> [Plataforma] -> Jugador
 moverYResolver dt j ps = jFinal
   where
-    (vx0, vy0) = velJugador j
+    (vx0, _)   = velJugador j
     (px0, py0) = posJugador j
 
     -- 1. Eje X
@@ -234,7 +233,7 @@ levantar j = j { agachado = False, faseAnim = 0.0 }
 -- Selecciona la acción según estado de velocidades y postura
 elegirAccion :: Jugador -> Accion
 elegirAccion j
-  | vy > 0.0   = SaltarSubiendo
+  | vy > 1.0   = SaltarSubiendo
   | vy < 0.0   = SaltarCayendo
   | agachado j = Agachar
   | vx == 0.0  = Parado
